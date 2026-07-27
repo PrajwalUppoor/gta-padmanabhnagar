@@ -146,9 +146,11 @@ const Car = React.forwardRef<THREE.Group, { buildings?: any[]; vegetation?: any[
     }).filter(Boolean);
   }, [buildings]);
 
-  // Load the human character model
-  const { scene: humanScene } = useGLTF("/human.glb");
-  const clonedScene = useMemo(() => humanScene.clone(), [humanScene]);
+  const selectedCharacter = useCarStore((state) => state.selectedCharacter);
+
+  // Load the selected character model
+  const { scene: humanScene } = useGLTF(selectedCharacter || "/human.glb");
+  const clonedScene = useMemo(() => humanScene.clone(), [humanScene, selectedCharacter]);
 
   // Offensive action / Punch
   const triggerPunch = useCallback(() => {

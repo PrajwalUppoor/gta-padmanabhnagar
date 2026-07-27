@@ -8,6 +8,7 @@ import { AssetStreamingDashboard } from "@/components/AssetStreamingDashboard";
 import MissionUI from "@/components/MissionUI";
 import AudioSystem from "@/components/AudioSystem";
 import { AdminGameEngine } from "@/components/AdminGameEngine";
+import { CharacterSelect } from "@/components/CharacterSelect";
 import { useAdminStore } from "@/state/adminStore";
 
 // Circular mini-map rendering OSM tiles + road overlay
@@ -157,6 +158,7 @@ function App() {
 
   const setAction = useActionStore((state) => state.setAction);
 
+  const setIsCharacterSelectOpen = useCarStore((state) => state.setIsCharacterSelectOpen);
   const setIsAdminOpen = useAdminStore((state) => state.setIsAdminOpen);
   const fetchAdminConfig = useAdminStore((state) => state.fetchAdminConfig);
 
@@ -415,6 +417,26 @@ function App() {
               }}
             >
               <Hammer size={16} /> CREATOR MODE
+            </button>
+
+            <button
+              onClick={() => setIsCharacterSelectOpen(true)}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+                padding: "8px 16px",
+                borderRadius: "4px",
+                border: "1px solid #a855f7",
+                cursor: "pointer",
+                fontWeight: "bold",
+                fontSize: 14,
+                fontFamily: "monospace",
+                backgroundColor: "rgba(168, 85, 247, 0.15)",
+                color: "#c084fc"
+              }}
+            >
+              👤 CHARACTER
             </button>
 
             <button
@@ -729,6 +751,7 @@ function App() {
       <MissionUI />
       <AudioSystem />
       <AdminGameEngine />
+      <CharacterSelect />
     </div>
   );
 }

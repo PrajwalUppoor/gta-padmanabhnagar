@@ -51,6 +51,11 @@ type CarStore = {
   pitch: number;
   roll: number;
   setSuspension: (pitch: number, roll: number) => void;
+  // Character Selection
+  selectedCharacter: string;
+  setSelectedCharacter: (modelPath: string) => void;
+  isCharacterSelectOpen: boolean;
+  setIsCharacterSelectOpen: (open: boolean) => void;
 };
 
 export const useCarStore = create<CarStore>((set) => ({
@@ -112,4 +117,8 @@ export const useCarStore = create<CarStore>((set) => ({
   pitch: 0,
   roll: 0,
   setSuspension: (pitch, roll) => set(() => ({ pitch, roll })),
+  selectedCharacter: "/human.glb",
+  setSelectedCharacter: (modelPath) => set(() => ({ selectedCharacter: modelPath })),
+  isCharacterSelectOpen: false,
+  setIsCharacterSelectOpen: (open) => set(() => ({ isCharacterSelectOpen: open })),
 }));

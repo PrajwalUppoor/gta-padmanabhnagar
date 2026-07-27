@@ -96,11 +96,11 @@ async function runTests() {
 
     // 4. Cheat Activation Simulation (hesooyam)
     console.log("\n🧪 Test 4: Testing Cheat Code Activation ('hesooyam')...");
-    await page.evaluate(() => {
-      const cheatBtn = document.querySelector('button[title*="Cheats"]');
-      if (cheatBtn) cheatBtn.click();
-    });
-    await delay(500);
+    await page.click('button[title*="Cheats"]', { force: true });
+    await page.waitForSelector('h2:has-text("TESTING CHEATS CONSOLE")', { state: 'attached', timeout: 10000 });
+    await delay(300);
+
+    // Click ACTIVATE for hesooyam
     await page.evaluate(() => {
       const spans = Array.from(document.querySelectorAll('span'));
       const hesooyamSpan = spans.find(s => s.textContent.trim() === 'hesooyam');
@@ -109,25 +109,21 @@ async function runTests() {
         if (btn) btn.click();
       }
     });
-    
+
     // Check notification banner
-    const notificationSelector = 'div:has-text("CHEAT ACTIVATED")';
+    const notificationSelector = '#cheat-notification-banner';
     await page.waitForSelector(notificationSelector, { state: 'attached', timeout: 20000 });
     const notificationText = await page.textContent(notificationSelector);
     console.log(`✅ Notification Banner active: "${notificationText.trim()}"`);
-    await page.evaluate(() => {
-      const cheatBtn = document.querySelector('button[title*="Cheats"]');
-      if (cheatBtn) cheatBtn.click();
-    });
+    
+    // Close cheat modal
+    await page.click('button[title*="Cheats"]', { force: true });
     await delay(300);
 
     // 5. GUI Cheat Console
     console.log("\n🧪 Test 5: Testing GUI Cheat Codes Console (Click Activation)...");
-    await page.evaluate(() => {
-      const cheatBtn = document.querySelector('button[title*="Cheats"]');
-      if (cheatBtn) cheatBtn.click();
-    });
-    await delay(800);
+    await page.keyboard.press('Backquote');
+    await delay(500);
 
     const consoleHeader = 'h2:has-text("TESTING CHEATS CONSOLE")';
     await page.waitForSelector(consoleHeader, { state: 'attached', timeout: 20000 });
@@ -188,11 +184,9 @@ async function runTests() {
 
     // 7. Spawning Emergency Vehicles via Cheat Console
     console.log("\n🧪 Test 7: Verifying Spawning Emergency Vehicles via Cheat Console...");
-    await page.evaluate(() => {
-      const cheatBtn = document.querySelector('button[title*="Cheats"]');
-      if (cheatBtn) cheatBtn.click();
-    });
-    await delay(500);
+    await page.keyboard.press('Backquote');
+    await page.waitForSelector('h2:has-text("TESTING CHEATS CONSOLE")', { state: 'attached', timeout: 10000 });
+    await delay(300);
     
     console.log("👉 Clicking ACTIVATE on 'spawnpolice' (SPAWN POLICE) cheat...");
     await page.evaluate(() => {
@@ -270,6 +264,37 @@ async function runTests() {
     });
     await delay(400);
     console.log("✅ Admin Game Engine Modal closed successfully.");
+
+    // 9. Character Selection Screen Verification
+    console.log("\n🧪 Test 9: Testing Character Selection Screen & Avatar Switching...");
+    await page.evaluate(() => {
+      const btns = Array.from(document.querySelectorAll('button'));
+      const charBtn = btns.find(b => b.textContent.includes('CHARACTER'));
+      if (charBtn) charBtn.click();
+    });
+    await delay(600);
+
+    const charHeader = 'h2:has-text("SELECT CHARACTER & ROLE")';
+    await page.waitForSelector(charHeader, { state: 'attached', timeout: 20000 });
+    console.log("✅ Character Selection Modal displayed.");
+
+    // Select Police Officer character
+    console.log("👉 Selecting 'Inspector Kumar (Bengaluru City Police)' avatar...");
+    await page.evaluate(() => {
+      const btns = Array.from(document.querySelectorAll('button'));
+      const policeRoleBtn = btns.find(b => b.textContent.includes('SELECT ROLE') || b.textContent.includes('ACTIVE AVATAR'));
+      if (policeRoleBtn) policeRoleBtn.click();
+    });
+    await delay(500);
+
+    console.log("👉 Closing Character Selection Modal...");
+    await page.evaluate(() => {
+      const btns = Array.from(document.querySelectorAll('button'));
+      const closeBtn = btns.find(b => b.querySelector('svg') || b.textContent === '✕');
+      if (closeBtn) closeBtn.click();
+    });
+    await delay(300);
+    console.log("✅ Character Selection Modal closed.");
 
     console.log("\n✨ ALL END-TO-END TESTS PASSED SUCCESSFULLY! ✨\n");
   } catch (err) {

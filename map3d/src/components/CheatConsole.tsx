@@ -69,6 +69,7 @@ export function CheatConsole() {
 
   // Activate cheat function
   const activateCheat = (code: string) => {
+    console.log("🎮 ACTIVATING CHEAT:", code);
     switch (code) {
       case "hesooyam":
         setHealth(100);
@@ -238,8 +239,11 @@ export function CheatConsole() {
 
   const typedBufferRef = useRef("");
 
-  // Keyboard cheat listener
+  // Global trigger helper for automation & cheat listener
+  (window as any).__triggerCheat = activateCheat;
+
   useEffect(() => {
+
     const handleKeyDown = (e: KeyboardEvent) => {
       // Toggle Cheat Menu with backquote key ~ / `
       if (e.code === "Backquote" || e.key === "`" || e.key === "~" || e.key === "Backquote") {
@@ -277,7 +281,7 @@ export function CheatConsole() {
     <>
       {/* Retro GTA style notification overlay */}
       {activeNotification && (
-        <div style={{
+        <div id="cheat-notification-banner" style={{
           position: "absolute",
           top: "80px",
           left: "50%",

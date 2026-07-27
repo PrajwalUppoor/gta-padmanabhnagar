@@ -87,15 +87,19 @@ function VehicleModel({ def, playerGroupRef }: { def: VehicleDef; playerGroupRef
     return () => clearInterval(interval);
   }, [def.type]);
 
-  // Check proximity to player
+  const [isVisible, setIsVisible] = useState(true);
+
+  // Check proximity to player for interaction & distance-based LOD
   useFrame(() => {
-    if (!groupRef.current || !playerGroupRef.current || isInVehicle || health === 0) return;
+    if (!groupRef.current || !playerGroupRef.current) return;
 
     const playerPos = playerGroupRef.current.position;
     const vehiclePos = isThisVehicle ? playerPos : groupRef.current.position;
     const dist = playerPos.distanceTo(vehiclePos);
 
-    if (dist < INTERACT_DIST && !isInVehicle) {
+    setIsVisible(dist < 140 || isThisVehicle);
+
+    if (dist < INTERACT_DIST && !isInVehicle && health > 0) {
       if (nearbyVehicleId !== def.id) setNearbyVehicleId(def.id);
     } else if (nearbyVehicleId === def.id) {
       setNearbyVehicleId(null);
@@ -145,6 +149,8 @@ function VehicleModel({ def, playerGroupRef }: { def: VehicleDef; playerGroupRef
 
   const currentPitch = isThisVehicle ? pitch : 0;
   const currentRoll = isThisVehicle ? roll : 0;
+
+  if (!isVisible && !isThisVehicle) return null;
 
   return (
     <group
