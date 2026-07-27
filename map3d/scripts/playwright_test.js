@@ -4,17 +4,26 @@ import { chromium } from 'playwright';
 const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
 async function runTests() {
-  console.log("🚀 Starting Playwright E2E Tests for GTA Padmanabhanagar...");
+  const isHeadless = !process.argv.includes('--headed') && process.env.HEADED !== 'true';
+  console.log(`🚀 Starting Playwright E2E Tests for GTA Padmanabhanagar (headless: ${isHeadless})...`);
 
-  // Launch chromium browser with CPU optimization flags
-  const browser = await chromium.launch({
-    headless: true,
-    args: [
+  // Launch chromium browser with dynamically configured headed/headless arguments
+  const launchOptions = {
+    headless: isHeadless
+  };
+
+  if (isHeadless) {
+    launchOptions.args = [
       '--disable-gl-drawing-for-tests',
       '--disable-gpu',
       '--no-sandbox'
-    ]
-  });
+    ];
+  } else {
+    launchOptions.args = ['--no-sandbox'];
+    launchOptions.slowMo = 50; // Visual pacing for headed mode
+  }
+
+  const browser = await chromium.launch(launchOptions);
   const page = await browser.newPage();
   
   // Track page console messages
