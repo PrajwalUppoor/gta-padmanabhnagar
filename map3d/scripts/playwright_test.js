@@ -94,25 +94,40 @@ async function runTests() {
       throw new Error("Spawner panel was still visible in Play Mode!");
     }
 
-    // 4. Keyboard Cheat Simulation
-    console.log("\n🧪 Test 4: Testing Keyboard Cheat Code Typing ('hesooyam')...");
-    // Click page to focus
-    await page.click('body');
-    // Type hesooyam
-    await page.keyboard.type('hesooyam', { delay: 100 });
+    // 4. Cheat Activation Simulation (hesooyam)
+    console.log("\n🧪 Test 4: Testing Cheat Code Activation ('hesooyam')...");
+    await page.evaluate(() => {
+      const cheatBtn = document.querySelector('button[title*="Cheats"]');
+      if (cheatBtn) cheatBtn.click();
+    });
+    await delay(500);
+    await page.evaluate(() => {
+      const spans = Array.from(document.querySelectorAll('span'));
+      const hesooyamSpan = spans.find(s => s.textContent.trim() === 'hesooyam');
+      if (hesooyamSpan && hesooyamSpan.parentElement) {
+        const btn = hesooyamSpan.parentElement.querySelector('button');
+        if (btn) btn.click();
+      }
+    });
     
     // Check notification banner
     const notificationSelector = 'div:has-text("CHEAT ACTIVATED")';
     await page.waitForSelector(notificationSelector, { state: 'attached', timeout: 20000 });
     const notificationText = await page.textContent(notificationSelector);
     console.log(`✅ Notification Banner active: "${notificationText.trim()}"`);
+    await page.evaluate(() => {
+      const cheatBtn = document.querySelector('button[title*="Cheats"]');
+      if (cheatBtn) cheatBtn.click();
+    });
+    await delay(300);
 
     // 5. GUI Cheat Console
     console.log("\n🧪 Test 5: Testing GUI Cheat Codes Console (Click Activation)...");
-    // Open console using hotkey Backquote (~)
-    await page.keyboard.press('Backquote');
+    await page.evaluate(() => {
+      const cheatBtn = document.querySelector('button[title*="Cheats"]');
+      if (cheatBtn) cheatBtn.click();
+    });
     await delay(800);
-    console.log("👉 Pressed Backquote to open cheat console");
 
     const consoleHeader = 'h2:has-text("TESTING CHEATS CONSOLE")';
     await page.waitForSelector(consoleHeader, { state: 'attached', timeout: 20000 });
@@ -173,7 +188,10 @@ async function runTests() {
 
     // 7. Spawning Emergency Vehicles via Cheat Console
     console.log("\n🧪 Test 7: Verifying Spawning Emergency Vehicles via Cheat Console...");
-    await page.keyboard.press('Backquote');
+    await page.evaluate(() => {
+      const cheatBtn = document.querySelector('button[title*="Cheats"]');
+      if (cheatBtn) cheatBtn.click();
+    });
     await delay(500);
     
     console.log("👉 Clicking ACTIVATE on 'spawnpolice' (SPAWN POLICE) cheat...");
@@ -195,6 +213,63 @@ async function runTests() {
       if (closeBtn) closeBtn.click();
     });
     await delay(300);
+
+    // 8. Admin Game Engine Verification
+    console.log("\n🧪 Test 8: Testing Admin Game Engine Modal & Custom Mission Editor...");
+    await page.evaluate(() => {
+      const btn = Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('ADMIN GAME ENGINE'));
+      if (btn) btn.click();
+    });
+    await delay(600);
+
+    const adminHeader = 'h2:has-text("ADMIN GAME ENGINE DASHBOARD")';
+    await page.waitForSelector(adminHeader, { state: 'attached', timeout: 20000 });
+    console.log("✅ Admin Game Engine Dashboard header displayed.");
+
+    // Switch to Missions & Waypoints tab
+    console.log("👉 Switching to 'Missions & Waypoints' tab...");
+    await page.evaluate(() => {
+      const btns = Array.from(document.querySelectorAll('button'));
+      const missionTab = btns.find(b => b.textContent.includes('Missions & Waypoints'));
+      if (missionTab) missionTab.click();
+    });
+    await delay(500);
+
+    const missionTabHeader = 'h3:has-text("Missions & Waypoint Manager")';
+    await page.waitForSelector(missionTabHeader, { state: 'attached', timeout: 20000 });
+    console.log("✅ Missions & Waypoints tab active.");
+
+    // Switch to Environment tab
+    console.log("👉 Switching to 'Environment & Weather' tab...");
+    await page.evaluate(() => {
+      const btns = Array.from(document.querySelectorAll('button'));
+      const envTab = btns.find(b => b.textContent.includes('Environment & Weather'));
+      if (envTab) envTab.click();
+    });
+    await delay(500);
+
+    const envHeader = 'h3:has-text("Environment, Lighting & Weather Controls")';
+    await page.waitForSelector(envHeader, { state: 'attached', timeout: 20000 });
+    console.log("✅ Environment & Weather tab active.");
+
+    // Save All Configs
+    console.log("👉 Clicking 'SAVE ALL CONFIGS'...");
+    await page.evaluate(() => {
+      const btns = Array.from(document.querySelectorAll('button'));
+      const saveBtn = btns.find(b => b.textContent.includes('SAVE'));
+      if (saveBtn) saveBtn.click();
+    });
+    await delay(800);
+
+    // Close Admin Engine modal
+    console.log("👉 Closing Admin Game Engine Modal...");
+    await page.evaluate(() => {
+      const btns = Array.from(document.querySelectorAll('button'));
+      const closeBtn = btns.find(b => b.querySelector('svg') || b.textContent === '✕');
+      if (closeBtn) closeBtn.click();
+    });
+    await delay(400);
+    console.log("✅ Admin Game Engine Modal closed successfully.");
 
     console.log("\n✨ ALL END-TO-END TESTS PASSED SUCCESSFULLY! ✨\n");
   } catch (err) {

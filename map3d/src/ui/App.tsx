@@ -1,10 +1,14 @@
 import { useEffect, useState, useRef } from "react";
 import { Space } from "../three/Space";
-import { Loader2, Play, Hammer, Download, Save, Plus, Heart, DollarSign, Star, Car, Gauge } from "lucide-react";
+import { Loader2, Play, Hammer, Download, Save, Plus, Heart, DollarSign, Star, Car, Gauge, Crosshair, Package, Navigation, AlertTriangle, Layers, Car as CarIcon, Moon, Loader } from "lucide-react";
 import { useActionStore } from "@/state/exportStore";
 import { useCarStore } from "@/state/carStore";
 import { CheatConsole } from "../components/CheatConsole";
-import { AssetStreamingDashboard } from "../components/AssetStreamingDashboard";
+import { AssetStreamingDashboard } from "@/components/AssetStreamingDashboard";
+import MissionUI from "@/components/MissionUI";
+import AudioSystem from "@/components/AudioSystem";
+import { AdminGameEngine } from "@/components/AdminGameEngine";
+import { useAdminStore } from "@/state/adminStore";
 
 // Circular mini-map rendering OSM tiles + road overlay
 function MiniMap({ roads = [], playerPos, mapTiles = [] }: any) {
@@ -153,6 +157,9 @@ function App() {
 
   const setAction = useActionStore((state) => state.setAction);
 
+  const setIsAdminOpen = useAdminStore((state) => state.setIsAdminOpen);
+  const fetchAdminConfig = useAdminStore((state) => state.fetchAdminConfig);
+
   const fetchMapData = async () => {
     setLoading(true);
     try {
@@ -168,6 +175,15 @@ function App() {
 
   useEffect(() => {
     fetchMapData();
+    fetchAdminConfig();
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.shiftKey && (e.key === "A" || e.key === "a")) {
+        setIsAdminOpen(true);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
   const handleSelect = (id: string, type: string) => {
@@ -399,6 +415,26 @@ function App() {
               }}
             >
               <Hammer size={16} /> CREATOR MODE
+            </button>
+
+            <button
+              onClick={() => setIsAdminOpen(true)}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+                padding: "8px 16px",
+                borderRadius: "4px",
+                border: "1px solid #38bdf8",
+                cursor: "pointer",
+                fontWeight: "bold",
+                fontSize: 14,
+                fontFamily: "monospace",
+                backgroundColor: "rgba(56, 189, 248, 0.15)",
+                color: "#38bdf8"
+              }}
+            >
+              ⚙️ ADMIN GAME ENGINE
             </button>
           </div>
         </div>
@@ -690,6 +726,9 @@ function App() {
       </div>
       <CheatConsole />
       <AssetStreamingDashboard />
+      <MissionUI />
+      <AudioSystem />
+      <AdminGameEngine />
     </div>
   );
 }

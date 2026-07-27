@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useRef } from "react";
 import { useCarStore } from "@/state/carStore";
+import { useMissionStore } from "@/state/missionStore";
 import { Key, Shield, Eye, Flame, Trash2, Zap, Cloud, Compass, Star, Heart, DollarSign } from "lucide-react";
 
 // List of available cheat codes
@@ -25,6 +26,8 @@ const CHEAT_CODES = [
   { code: "gta-bmtc", name: "TELEPORT BUS STAND", desc: "Teleports to BMTC Bus Depot" },
   { code: "gta-devegowda", name: "TELEPORT DEVEGOWDA", desc: "Teleports to Devegowda Petrol Bunk" },
   { code: "gta-temple", name: "TELEPORT TEMPLE", desc: "Teleports to local temple" },
+  // Missions
+  { code: "startmission", name: "TEST MISSION", desc: "Starts a test pizza delivery mission" },
 ];
 
 export function CheatConsole() {
@@ -51,6 +54,9 @@ export function CheatConsole() {
   const teleportTo = useCarStore((state) => state.teleportTo);
   const addCustomVehicle = useCarStore((state) => state.addCustomVehicle);
   const playerCoords = useCarStore((state) => state.playerCoords);
+
+  // Mission actions
+  const startMission = useMissionStore((state) => state.startMission);
 
   // Trigger notification popup
   const showNotification = (cheatName: string) => {
@@ -210,16 +216,33 @@ export function CheatConsole() {
         teleportTo({ lat: 12.9150, lng: 77.5620 });
         showNotification("TELEPORTED TO SRI RAMA TEMPLE");
         break;
+      case "startmission":
+        startMission({
+          id: `mission_${Date.now()}`,
+          title: "Pizza Delivery",
+          type: "side",
+          timeLimit: 120, // 2 mins
+          rewardCash: 500,
+          currentObjectiveIndex: 0,
+          objectives: [
+            { id: "obj1", text: "Go to the Pizza Shop", targetLat: 12.9230, targetLng: 77.5590, completed: false },
+            { id: "obj2", text: "Deliver to Customer", targetLat: 12.9190, targetLng: 77.5610, completed: false }
+          ]
+        });
+        showNotification("MISSION STARTED: PIZZA DELIVERY");
+        break;
       default:
         break;
     }
   };
 
+  const typedBufferRef = useRef("");
+
   // Keyboard cheat listener
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       // Toggle Cheat Menu with backquote key ~ / `
-      if (e.code === "Backquote") {
+      if (e.code === "Backquote" || e.key === "`" || e.key === "~" || e.key === "Backquote") {
         setIsOpen((prev) => !prev);
         e.preventDefault();
         return;
@@ -233,14 +256,13 @@ export function CheatConsole() {
 
       // Capture single alphanumeric key presses
       if (e.key.length === 1 && /[a-zA-Z0-9\-]/.test(e.key)) {
-        const nextBuffer = (typedBuffer + e.key.toLowerCase()).slice(-20);
-        setTypedBuffer(nextBuffer);
+        typedBufferRef.current = (typedBufferRef.current + e.key.toLowerCase()).slice(-20);
 
         // Check buffer ending with any of our cheat codes
         for (const c of CHEAT_CODES) {
-          if (nextBuffer.endsWith(c.code)) {
+          if (typedBufferRef.current.endsWith(c.code)) {
             activateCheat(c.code);
-            setTypedBuffer(""); // reset
+            typedBufferRef.current = ""; // reset
             break;
           }
         }
@@ -249,7 +271,7 @@ export function CheatConsole() {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [typedBuffer, health, cash, godMode, superSpeed, jetpack, playerCoords]);
+  }, [health, cash, godMode, superSpeed, jetpack, playerCoords]);
 
   return (
     <>

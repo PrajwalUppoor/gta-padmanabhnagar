@@ -3,6 +3,8 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { useCarStore } from "@/state/carStore";
+import { useMissionStore } from "@/state/missionStore";
+import { useAdminStore } from "@/state/adminStore";
 
 const scale = 51000;
 const center = [
@@ -71,6 +73,10 @@ const Car = React.forwardRef<THREE.Group, { buildings?: any[]; vegetation?: any[
   const isInVehicle = useCarStore((state) => state.isInVehicle);
   const vehicleType = useCarStore((state) => state.vehicleType);
   const setVehicleSpeed = useCarStore((state) => state.setVehicleSpeed);
+  
+  const activeMission = useMissionStore(state => state.activeMission);
+  const tickTimer = useMissionStore(state => state.tickTimer);
+  const completeObjective = useMissionStore(state => state.completeObjective);
   
   // Cheat states
   const superSpeed = useCarStore((state) => state.superSpeed);
@@ -153,32 +159,34 @@ const Car = React.forwardRef<THREE.Group, { buildings?: any[]; vegetation?: any[
   // Key handlers using e.code for reliable detection
   const handleKeyDown = useCallback((e: KeyboardEvent) => {
     if (health === 0) return;
-    const code = e.code;
+    const code = e.code || "";
+    const key = e.key ? e.key.toLowerCase() : "";
 
-    if (code === "KeyW" || code === "ArrowUp") keys.current.w = true;
-    if (code === "KeyS" || code === "ArrowDown") keys.current.s = true;
-    if (code === "KeyA" || code === "ArrowLeft") keys.current.a = true;
-    if (code === "KeyD" || code === "ArrowRight") keys.current.d = true;
-    if (code === "ShiftLeft" || code === "ShiftRight") keys.current.shift = true;
-    if (code === "Space") keys.current.space = true;
-    if (code === "KeyF" && !isInVehicle) {
+    if (code === "KeyW" || code === "ArrowUp" || key === "w" || key === "arrowup") keys.current.w = true;
+    if (code === "KeyS" || code === "ArrowDown" || key === "s" || key === "arrowdown") keys.current.s = true;
+    if (code === "KeyA" || code === "ArrowLeft" || key === "a" || key === "arrowleft") keys.current.a = true;
+    if (code === "KeyD" || code === "ArrowRight" || key === "d" || key === "arrowright") keys.current.d = true;
+    if (code === "ShiftLeft" || code === "ShiftRight" || key === "shift") keys.current.shift = true;
+    if (code === "Space" || key === " ") keys.current.space = true;
+    if ((code === "KeyF" || key === "f") && !isInVehicle) {
       triggerPunch();
     }
 
     // Prevent default for game keys to stop page scrolling
-    if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(code)) {
+    if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space", " "].includes(code) || ["arrowup", "arrowdown", "arrowleft", "arrowright"].includes(key)) {
       e.preventDefault();
     }
   }, [health, isInVehicle, triggerPunch]);
 
   const handleKeyUp = useCallback((e: KeyboardEvent) => {
-    const code = e.code;
-    if (code === "KeyW" || code === "ArrowUp") keys.current.w = false;
-    if (code === "KeyS" || code === "ArrowDown") keys.current.s = false;
-    if (code === "KeyA" || code === "ArrowLeft") keys.current.a = false;
-    if (code === "KeyD" || code === "ArrowRight") keys.current.d = false;
-    if (code === "ShiftLeft" || code === "ShiftRight") keys.current.shift = false;
-    if (code === "Space") keys.current.space = false;
+    const code = e.code || "";
+    const key = e.key ? e.key.toLowerCase() : "";
+    if (code === "KeyW" || code === "ArrowUp" || key === "w" || key === "arrowup") keys.current.w = false;
+    if (code === "KeyS" || code === "ArrowDown" || key === "s" || key === "arrowdown") keys.current.s = false;
+    if (code === "KeyA" || code === "ArrowLeft" || key === "a" || key === "arrowleft") keys.current.a = false;
+    if (code === "KeyD" || code === "ArrowRight" || key === "d" || key === "arrowright") keys.current.d = false;
+    if (code === "ShiftLeft" || code === "ShiftRight" || key === "shift") keys.current.shift = false;
+    if (code === "Space" || key === " ") keys.current.space = false;
   }, []);
 
   // Set up keyboard listeners
@@ -466,6 +474,25 @@ const Car = React.forwardRef<THREE.Group, { buildings?: any[]; vegetation?: any[
     // Update GPS coordinates for MiniMap
     const coords = unproject(carRef.current.position.x, -carRef.current.position.z);
     setPlayerCoords(coords);
+
+    // --- Mission Logic ---
+    if (activeMission) {
+      tickTimer(delta);
+      const currentObjective = activeMission.objectives[activeMission.currentObjectiveIndex];
+      if (currentObjective && currentObjective.targetLat && currentObjective.targetLng) {
+        const R = 6371000;
+        const dLat = (currentObjective.targetLat - coords.lat) * Math.PI / 180;
+        const dLng = (currentObjective.targetLng - coords.lng) * Math.PI / 180;
+        const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                  Math.cos(coords.lat * Math.PI / 180) * Math.cos(currentObjective.targetLat * Math.PI / 180) *
+                  Math.sin(dLng / 2) * Math.sin(dLng / 2);
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        const distance = R * c;
+        if (distance < 15) {
+          completeObjective(currentObjective.id);
+        }
+      }
+    }
 
     // Camera follow — smooth spring-damper third-person chase camera
     const carPos = carRef.current.position;

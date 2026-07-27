@@ -7,6 +7,9 @@ import { GLTFExporter } from "three/examples/jsm/Addons.js";
 import { useCarStore } from "@/state/carStore";
 import Car from "./Car";
 import Vehicles from "./Vehicles";
+import DayNightCycle from "./DayNightCycle";
+import NPCSystem from "./NPCSystem";
+import Waypoint from "./Waypoint";
 
 const scale = 51000;
 const center = [
@@ -1859,14 +1862,7 @@ export function Space({
 
   return (
     <Canvas camera={{ fov: 90, near: 0.1, far: 7000 }}>
-      {/* Warm Bangalore tropical lighting */}
-      <ambientLight intensity={0.5} color="#fff5e6" />
-      <directionalLight position={[120, 180, 60]} intensity={1.2} color="#ffecd2" castShadow
-        shadow-mapSize-width={2048} shadow-mapSize-height={2048}
-        shadow-camera-left={-200} shadow-camera-right={200}
-        shadow-camera-top={200} shadow-camera-bottom={-200}
-      />
-      <hemisphereLight args={['#87ceeb', '#4a7c3f', 0.3]} />
+      <DayNightCycle />
       <fog attach="fog" args={['#c8dbe6', 300, 1200]} />
       
       <Terrain elevation={mapData.elevation} />
@@ -1914,12 +1910,13 @@ export function Space({
       <Car ref={playerRef} buildings={mapData.buildings} vegetation={mapData.vegetation} />
       <Vehicles playerGroupRef={playerRef} />
       <Export />
-      {/* Bangalore street furniture */}
+      {/* Bangalore street furniture & NPCs */}
       <SpeedBreakers roads={mapData.roads || []} />
       <RoadsideTrees roads={mapData.roads || []} />
+      <NPCSystem roads={mapData.roads || []} />
+      <Waypoint />
 
-      <Sky distance={450000} sunPosition={[120, 180, 60]} inclination={0} azimuth={0.25} rayleigh={0.5} />
-      <Environment preset="city" />
+
 
       {/* Spawning target click grid */}
       {mode === "creator" && spawnPalette && (

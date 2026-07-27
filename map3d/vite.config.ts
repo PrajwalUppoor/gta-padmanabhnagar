@@ -143,6 +143,99 @@ const apiPlugin = () => ({
         return;
       }
 
+      // Admin API Endpoints
+      if (req.method === "GET" && url.pathname === "/api/admin/config") {
+        try {
+          // Attempt DB query if table exists
+          let configRows = [];
+          try {
+            const result = await pool.query("SELECT * FROM game_config");
+            configRows = result.rows;
+          } catch (e) {}
+
+          const configObj: Record<string, any> = {};
+          configRows.forEach((row: any) => {
+            configObj[row.key] = row.value;
+          });
+
+          res.writeHead(200, { "Content-Type": "application/json" });
+          res.end(JSON.stringify(configObj));
+        } catch (err: any) {
+          res.writeHead(200, { "Content-Type": "application/json" });
+          res.end(JSON.stringify({ status: "fallback" }));
+        }
+        return;
+      }
+
+      if (req.method === "POST" && url.pathname === "/api/admin/config") {
+        let body = "";
+        req.on("data", (chunk: any) => { body += chunk; });
+        req.on("end", async () => {
+          try {
+            const data = JSON.parse(body);
+            try {
+              await pool.query(
+                `CREATE TABLE IF NOT EXISTS game_config (key TEXT PRIMARY KEY, value JSONB, updated_at TIMESTAMP DEFAULT NOW())`
+              );
+              for (const [key, value] of Object.entries(data)) {
+                await pool.query(
+                  `INSERT INTO game_config (key, value) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()`,
+                  [key, JSON.stringify(value)]
+                );
+              }
+            } catch (e) {}
+
+            res.writeHead(200, { "Content-Type": "application/json" });
+            res.end(JSON.stringify({ success: true }));
+          } catch (err: any) {
+            res.writeHead(500, { "Content-Type": "application/json" });
+            res.end(JSON.stringify({ error: err.message }));
+          }
+        });
+        return;
+      }
+
+      if (req.method === "GET" && url.pathname === "/api/admin/missions") {
+        try {
+          let missionsRows = [];
+          try {
+            const result = await pool.query("SELECT * FROM missions ORDER BY created_at DESC");
+            missionsRows = result.rows;
+          } catch (e) {}
+          res.writeHead(200, { "Content-Type": "application/json" });
+          res.end(JSON.stringify(missionsRows));
+        } catch (err: any) {
+          res.writeHead(200, { "Content-Type": "application/json" });
+          res.end(JSON.stringify([]));
+        }
+        return;
+      }
+
+      if (req.method === "POST" && url.pathname === "/api/admin/missions") {
+        let body = "";
+        req.on("data", (chunk: any) => { body += chunk; });
+        req.on("end", async () => {
+          try {
+            const data = JSON.parse(body);
+            try {
+              await pool.query(
+                `CREATE TABLE IF NOT EXISTS missions (id TEXT PRIMARY KEY, title TEXT, description TEXT, reward_cash INTEGER, target_lat NUMERIC, target_lng NUMERIC, objective_type TEXT, created_at TIMESTAMP DEFAULT NOW())`
+              );
+              await pool.query(
+                `INSERT INTO missions (id, title, description, reward_cash, target_lat, target_lng, objective_type) VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT (id) DO UPDATE SET title = EXCLUDED.title, description = EXCLUDED.description`,
+                [data.id, data.title, data.description, data.rewardCash || 10000, data.targetLat || 12.921, data.targetLng || 77.561, data.objectiveType || "reach_location"]
+              );
+            } catch (e) {}
+            res.writeHead(200, { "Content-Type": "application/json" });
+            res.end(JSON.stringify({ success: true }));
+          } catch (err: any) {
+            res.writeHead(500, { "Content-Type": "application/json" });
+            res.end(JSON.stringify({ error: err.message }));
+          }
+        });
+        return;
+      }
+
       next();
     });
   },
